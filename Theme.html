@@ -1,0 +1,81 @@
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== PorterPilot redesign: colours and fonts ===== */
+:root{
+  --bg:#F7F3EC; --surface:#FFFDF8; --card:#F0ECE3;
+  --ink:#2E2E2A; --muted:#8A8679; --line:#E6E0D3;
+  --accent:#4F6B57; --accent-ink:#FFFFFF; --accent2:#C9784F;
+  --chip-bg:#EFEADF; --ok-bg:#E4EBE2;
+  --font-display:'Fraunces', Georgia, serif;
+  --font-body:'Inter', system-ui, sans-serif;
+  --shadow:0 2px 10px rgba(46,46,42,.06);
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --card:#2C3127; } }
+:root[data-theme="dark"]{ --card:#2C3127; }
+
+/* ===== Headings ===== */
+h1{ font-family:var(--font-display); font-weight:500; font-size:30px; letter-spacing:-0.01em; }
+h2{ font-family:var(--font-display); font-weight:500; font-size:19px; }
+.wordmark{ font-family:var(--font-display); font-weight:600; }
+
+/* ===== "All caught up" card ===== */
+.summary{ background:var(--card); border-radius:var(--radius); padding:14px 16px 14px 48px; margin:14px 0 24px; position:relative; }
+.summary::before{ content:'\2600'; position:absolute; left:16px; top:12px; font-size:20px; color:var(--sun); }
+.summary .big{ font-family:var(--font-body); font-weight:600; font-size:15px; }
+.summary .small{ font-size:13px; }
+
+/* ===== Quick log buttons (softer) ===== */
+.log button{ border-radius:var(--radius); min-height:88px; }
+.log .name{ font-family:var(--font-display); font-weight:500; font-size:20px; }
+.use-btn{ border-radius:var(--radius); }
+
+/* ===== Today as a timeline card ===== */
+#today{ background:var(--surface); border-radius:var(--radius); padding:4px 14px; box-shadow:var(--shadow); gap:0; }
+#today .row{ background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; padding:12px 2px; }
+#today li:last-child .row{ border-bottom:0; }
+#today .row .time{ font-family:var(--font-body); font-weight:500; font-size:14px; color:var(--muted); min-width:56px; }
+
+/* ===== PorterPilot tip card ===== */
+.insight-card{ background:var(--card); box-shadow:none; }
+.insight-label{ color:var(--ink); font-family:var(--font-display); font-weight:600; font-size:16px; }
+.insight-msg{ color:var(--muted); font-size:14px; }
+.insight-btn{ background:var(--accent); color:var(--accent-ink); border-radius:999px; }
+
+/* ===== Our household ===== */
+#h-household{ font-family:var(--font-body); font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.avatar-circle{ width:56px; height:56px; }
+.avatar-name{ color:var(--ink); }
+
+/* ===== Widgets, rows and buttons ===== */
+.w, .row, .item, .stat, .moneybox, .recipe{ border-radius:var(--radius); border-color:var(--line); }
+.w .wh{ font-family:var(--font-display); font-weight:500; font-size:19px; }
+.pbtn, .chip, .close{ border-radius:999px; }
+.savebtn{ border-radius:999px; }
+
+/* ===== Bottom bar ===== */
+nav{ background:var(--surface); border-top:1px solid var(--line); }
+nav button[aria-current="page"]{ color:var(--accent); }
+
+/* ===== Bottom bar with centre + button ===== */
+nav .in{ align-items:end; }
+nav .navadd .plus{ width:54px; height:54px; border-radius:50%; background:var(--accent); color:var(--accent-ink);
+  display:grid; place-items:center; margin-top:-28px; box-shadow:0 4px 14px rgba(79,107,87,.35); }
+nav .navadd .plus svg{ width:26px; height:26px; stroke-width:2.2; }
+
+/* ===== "+" menu tiles ===== */
+.addgrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px 10px; padding:8px 0 18px; }
+.addtile{ background:none; border:0; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:14px; font-weight:500; color:var(--ink); }
+.addicon{ width:62px; height:62px; border-radius:50%; display:grid; place-items:center;
+  background:color-mix(in srgb, var(--c) 16%, var(--surface)); color:var(--c); }
+.addicon svg{ width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ===== Recipe form ===== */
+.ingrow{ display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+.ingrow .search{ flex:1; min-width:0; margin:0; }
+.ingrow select{ border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:12px; padding:10px 6px; font:inherit; font-size:15px; }
+.ingrow .stepbtn{ width:36px; height:36px; font-size:18px; flex:none; }
+.steprow{ align-items:flex-start; }
+.steprow textarea{ resize:vertical; font-family:inherit; }
+.stepno{ width:26px; height:26px; border-radius:50%; background:var(--ok-bg); color:var(--accent); display:grid; place-items:center; font-weight:600; font-size:13px; flex:none; margin-top:8px; }
+</style>

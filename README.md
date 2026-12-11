@@ -46,6 +46,10 @@ visitor's* household Spreadsheet. Nothing else had to change.
 | `Notify.gs` | OneSignal push notifications (morning/evening digest) and a Sunday-morning weekly digest **email**. Each household's admin runs `installNotificationTriggers()` and/or `installWeeklyDigestTrigger()` themselves (e.g. from the Apps Script editor) — the trigger then fires under their own authorization, so it resolves their own household correctly |
 | `Gate.html` | Sign-in-free create/join household screen (PorterPilot branding) |
 | `Index.html` | The full app, unchanged from the original single-household build |
+| `Theme.html` | PorterPilot redesign: cream/forest-green theme, Fraunces + Inter fonts, bottom bar with centre **+** button, recipe form styles. Pulled into `Index.html` and `Gate.html` with `<?!= include('Theme'); ?>` |
+| `Recipes.gs` | Family recipes + recipe library (Recipes tab), with a 15-meal starter pack. Choosing a recipe adds only the missing (not-in-stock) ingredients to the shopping list |
+| `Play.gs` | Toddler Play tab on the Baby page: activity library (98 starter activities for 12-18 months across 7 development areas), today's plan, done + notes (PlayActivities and PlayLog tabs) |
+| `Nanny.gs` | Nanny week planner backend: standard week template, this week's morning/afternoon jobs, tick + note (NannyWeekTemplate and NannyWeek tabs). The screens for it are still to be added |
 | `appsscript.json` | Manifest — sets the web app execution/access mode |
 | `assets/logo.png` | PorterPilot logo mark |
 | `NannyPortal/Code.gs`, `NannyPortal/Index.html` | A standalone, separate Apps Script project (not deployed as part of this one) giving a nanny her own log/instructions page **without** ever granting her access to the household Sheet. See "Nanny Portal" below |

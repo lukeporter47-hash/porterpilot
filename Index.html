@@ -337,6 +337,7 @@
   .toast.show { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<?!= include('Theme'); ?>
 </head>
 <body>
 <div class="app">
@@ -388,9 +389,9 @@
 <nav aria-label="Main">
   <div class="in">
     <button aria-current="page" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
-    <button data-nav="stock"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Stock</button>
-    <button data-nav="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Calendar</button>
-    <button data-nav="baby"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>Baby</button>
+    <button data-nav="tasks"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Tasks</button>
+    <button class="navadd" data-nav="add" aria-label="Add something"><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button data-nav="lists"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Lists</button>
     <button data-nav="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
   </div>
 </nav>
@@ -499,6 +500,8 @@
     </div>
     <p class="psum" id="meals-summary"></p>
     <ul class="rows" id="meals-list"></ul>
+    <div class="hlhead ideas-h"><h2>My recipes</h2><button class="pbtn strong" id="recipes-add">Add recipe</button></div>
+    <ul class="rows" id="recipes-list"></ul>
     <h2 class="ideas-h">What can we cook?</h2>
     <p class="psum left">Uses the food items in your Stock and suggests three recipes.</p>
     <div class="field"><label for="idea-meal">Meal</label>
@@ -637,6 +640,20 @@
   </div>
 </div>
 
+<div class="page" id="library-page" role="dialog" aria-modal="true" aria-label="Recipe library">
+  <div class="pinner">
+    <div class="phead">
+      <button class="pbtn" id="library-back">Back</button>
+      <h2>Recipe library</h2>
+      <button class="pbtn strong" id="library-add">Add recipe</button>
+    </div>
+    <p class="psum" id="library-summary"></p>
+    <div class="ptools"><input class="search" id="library-search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes"></div>
+    <div class="chips" id="library-chips"></div>
+    <ul class="rows" id="library-list"></ul>
+    <button class="pbtn" id="library-starter" style="width:100%;margin-top:14px">Add the starter recipe pack</button>
+  </div>
+</div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="inner">
@@ -1116,7 +1133,7 @@
   // ---------- Bought: mark restocked, with an optional cost logged to Money ----------
   var boughtItem = null;
   var SHOP_MONEY_CATS = ['Groceries', 'Baby', 'Transport', 'Home', 'Eating out', 'Health', 'Fun', 'Other'];
-  var SHOP_CAT_GUESS = { food: 'Groceries', baby: 'Baby', cleaning: 'Home', household: 'Home', health: 'Health', medical: 'Health' };
+  var SHOP_CAT_GUESS = { food: 'Groceries', pantry: 'Groceries', meat: 'Groceries', 'fruit and veg': 'Groceries', baby: 'Baby', cleaning: 'Home', household: 'Home', toiletries: 'Home', health: 'Health', medical: 'Health' };
   function guessMoneyCat(stockCategory) { return SHOP_CAT_GUESS[String(stockCategory || '').toLowerCase()] || 'Other'; }
   function buildBoughtForm(body) {
     var i = boughtItem;
@@ -1300,7 +1317,7 @@
   $('close').addEventListener('click', closeSheet);
   $('scrim').addEventListener('click', function () { if (mode !== 'feed-form') closeSheet(); });
   function closeTopmost() {
-    if (mode) { if (mode !== 'feed-form') closeSheet(); } else if (stockOpen) closeStock(); else if (choresOpen) hideChoresPage(); else if (billsOpen) hideBillsPage(); else if (babyOpen) hideBabyPage(); else if (remindersOpen) hideRemindersPage(); else if (calendarOpen) hideCalendarPage(); else if (mealsOpen) hideMealsPage(); else if (docsOpen) hideDocsPage(); else if (moneyOpen) hideMoneyPage(); else if (contactsOpen) hideContactsPage(); else if (tripsOpen) hideTripsPage(); else if (petsOpen) hidePetsPage(); else if (barOpen) hideBarPage(); else if (nannyOpen) hideNannyPage(); else if (suggestOpen) hideSuggestPage();
+    if (mode) { if (mode !== 'feed-form') closeSheet(); } else if (libraryOpen) hideLibraryPage(); else if (stockOpen) closeStock(); else if (choresOpen) hideChoresPage(); else if (billsOpen) hideBillsPage(); else if (babyOpen) hideBabyPage(); else if (remindersOpen) hideRemindersPage(); else if (calendarOpen) hideCalendarPage(); else if (mealsOpen) hideMealsPage(); else if (docsOpen) hideDocsPage(); else if (moneyOpen) hideMoneyPage(); else if (contactsOpen) hideContactsPage(); else if (tripsOpen) hideTripsPage(); else if (petsOpen) hidePetsPage(); else if (barOpen) hideBarPage(); else if (nannyOpen) hideNannyPage(); else if (suggestOpen) hideSuggestPage();
   }
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -1418,7 +1435,7 @@
       call('adjustStock', [i.item, d]);
     }
     minus.addEventListener('click', function () { change(-1); });
-    plus.addEventListener('click', function () { change(1); });
+    plus.addEventListener('click', function () { boughtItem = i; boughtFrom = 'stock'; openSheet('bought-form'); });
     row.appendChild(main); row.appendChild(step); li.appendChild(row); refresh();
     return li;
   }
@@ -4340,6 +4357,613 @@
       (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
     root.setAttribute('data-theme', dark ? 'light' : 'dark');
   });
+
+  // ---------- PorterPilot redesign: "+" menu and new bottom bar ----------
+  function buildAddMenu(body) {
+    $('sheet-title').textContent = 'What would you like to add?';
+    $('sheet-sub').textContent = '';
+    var tiles = [
+      { l: 'Event', i: ICONS.calendar, c: '--a-cal', f: function () { showCalendarPage(); openEventForm(null); } },
+      { l: 'Task', i: ICONS.chores, c: '--a-chore', f: function () { showChoresPage(); openChoreForm(null); } },
+      { l: 'Shopping item', i: ICONS.stock, c: '--a-stock', f: function () { openStock(); openForm(null); } },
+      { l: 'Meal', i: ICONS.meals, c: '--a-meal', f: function () { showMealsPage(); openSheet('meal-form'); } },
+      { l: 'Expense', i: ICONS.money, c: '--a-bill', f: function () { closeSheet(); showMoneyPage(); toast('Tap Add expense'); } },
+      { l: 'Home task', i: ICONS.smart, c: '--a-admin', f: function () { showRemindersPage(); openReminderForm(null); } },
+      { l: 'Pet', i: ICONS.pets, c: '--a-baby', f: function () { closeSheet(); showPetsPage(); } },
+      { l: 'Child', i: ICONS.baby, c: '--a-baby', f: function () { closeSheet(); showBabyPage(); } },
+      { l: 'Document', i: ICONS.documents, c: '--a-admin', f: function () { showDocsPage(); openDocForm(null); } }
+    ];
+    var grid = el('div', 'addgrid');
+    tiles.forEach(function (t) {
+      var b = el('button', 'addtile'); b.type = 'button';
+      var ic = el('span', 'addicon'); ic.style.setProperty('--c', 'var(' + t.c + ')');
+      ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.i + '</svg>';
+      b.appendChild(ic); b.appendChild(el('span', null, t.l));
+      b.addEventListener('click', t.f);
+      grid.appendChild(b);
+    });
+    body.appendChild(grid);
+  }
+  var _renderSheet = renderSheet;
+  renderSheet = function () {
+    if (mode === 'add-menu') {
+      var body = $('sheet-body'); body.innerHTML = '';
+      $('close').style.display = ''; $('close').textContent = 'Close';
+      buildAddMenu(body); return;
+    }
+    _renderSheet();
+  };
+  var _go = go;
+  go = function (t) {
+    if (t === 'add') { openSheet('add-menu'); return; }
+    if (t === 'tasks') { showChoresPage(); return; }
+    if (t === 'lists') { openStock(); return; }
+    _go(t);
+  };
+
+  // ---------- PorterPilot: top-up popup (quantity + price -> budget) ----------
+  var boughtFrom = 'shop';
+  buildBoughtForm = function (body) {
+    var i = boughtItem, cur = (S.money && S.money.currency) || 'R';
+    $('sheet-title').textContent = 'Top up ' + i.item;
+    $('sheet-sub').textContent = 'How many did you buy, and what did you pay? The price is added to your budget.';
+    body.appendChild(fieldEl('How many did you buy (' + i.unit + ')', 'bo-qty', 'text',
+      String(boughtFrom === 'stock' ? 1 : (buyAmount(i) || 1)), '', { inputmode: 'decimal', autocomplete: 'off' }));
+    body.appendChild(fieldEl('Total price (' + cur + ')', 'bo-cost', 'text', '', 'The total you paid for all of them.',
+      { inputmode: 'decimal', autocomplete: 'off', placeholder: '0' }));
+    body.appendChild(selectEl('Budget category', 'bo-cat',
+      SHOP_MONEY_CATS.map(function (c) { return { v: c, l: c }; }), guessMoneyCat(i.category)));
+    var save = el('button', 'savebtn', 'Save');
+    save.addEventListener('click', function () {
+      var qty = parseFloat($('bo-qty').value.replace(',', '.'));
+      var cost = parseFloat($('bo-cost').value.replace(',', '.'));
+      var cat = $('bo-cat').value;
+      if (!(qty > 0)) { toast('Please enter how many you bought'); return; }
+      if (!(cost > 0)) { toast('Please enter the price'); return; }
+      save.disabled = true; save.textContent = 'Saving…';
+      google.script.run
+        .withSuccessHandler(function () {
+          google.script.run
+            .withSuccessHandler(function () {
+              i.qty += qty;
+              toast(i.item + ': +' + qty + ' ' + i.unit + ', ' + money(cost, cur) + ' added to ' + cat);
+              load(); loadMoneySummary();
+              if (boughtFrom === 'stock') closeSheet(); else openSheet('shop');
+              boughtFrom = 'shop';
+            })
+            .withFailureHandler(function () { toast('Stock updated, but the price could not be saved'); load(); closeSheet(); })
+            .addExpense({ amount: String(cost), category: cat, date: inputDate(Date.now()), note: i.item + ' x' + qty });
+        })
+        .withFailureHandler(function (err) { errToast(err); save.disabled = false; save.textContent = 'Save'; })
+        .adjustStock(i.item, qty);
+    });
+    body.appendChild(save);
+  };
+
+  // ---------- PorterPilot: saved family recipes + library ----------
+  var RC = null, recipeDraft = null, recipeView = null;
+  var libraryOpen = false, libFilter = 'All', libSearch = '';
+  var RECIPE_CATS = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Baby', 'Dessert'];
+  var RECIPE_SERVES = ['1', '2', '3', '4', '5', '6', '7', '8'];
+  var RECIPE_TIMES = ['15 min', '30 min', '45 min', '1 h', '1 h 30', '2 h+'];
+  var RECIPE_QTYS = ['¼', '½', '¾', '1', '1½', '2', '3', '4', '5', '6', '8', '10', '100', '250', '500'];
+  var RECIPE_UNITS = ['g', 'kg', 'ml', 'L', 'cup', 'tbsp', 'tsp', 'pcs', 'can', 'packet', 'pinch'];
+
+  function loadRecipes() {
+    google.script.run
+      .withSuccessHandler(function (d) { RC = d; if (!mode) { if (mealsOpen) renderMyRecipes(); if (libraryOpen) renderLibrary(); } })
+      .withFailureHandler(function () { if (!RC) RC = { items: [] }; if (!mode) { if (mealsOpen) renderMyRecipes(); if (libraryOpen) renderLibrary(); } })
+      .getRecipesData();
+  }
+  function recipeMissing(r) {
+    return r.ingredients.filter(function (x) {
+      return !S.stock.some(function (s) { return s.item.toLowerCase() === x.item.toLowerCase() && s.qty > 0; });
+    }).map(function (x) { return x.item; });
+  }
+
+  // ----- "My recipes" list on the Meals page -----
+  function renderMyRecipes() {
+    var ul = $('recipes-list'); if (!ul) return; ul.innerHTML = '';
+    if (!RC) { var l0 = el('li'); l0.appendChild(el('div', 'empty', 'Loading…')); ul.appendChild(l0); return; }
+    if (!RC.items.length) { var l1 = el('li'); l1.appendChild(el('div', 'empty', 'No recipes yet. Tap Add recipe, or open the recipe library.')); ul.appendChild(l1); return; }
+    RC.items.slice(0, 5).forEach(function (r) {
+      var li = el('li'), b = el('button', 'row'); b.style.setProperty('--c', 'var(--a-meal)');
+      var m = el('div', 'main'); m.appendChild(el('div', 'title', r.name));
+      m.appendChild(el('div', 'sub', [r.category, r.time, r.serves ? 'serves ' + r.serves : ''].filter(Boolean).join(', ')));
+      b.appendChild(m);
+      b.addEventListener('click', function () { recipeView = r; openSheet('recipe-view'); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  // ----- Recipe library page -----
+  function showLibraryPage() {
+    if (!S) return;
+    pushNavState();
+    libraryOpen = true; libFilter = 'All'; libSearch = ''; $('library-search').value = '';
+    $('library-page').classList.add('open'); document.body.style.overflow = 'hidden';
+    renderLibrary(); loadRecipes(); $('library-back').focus();
+  }
+  function hideLibraryPage() {
+    libraryOpen = false; $('library-page').classList.remove('open');
+    document.body.style.overflow = pageOpen() ? 'hidden' : '';
+    renderAll(); if (mealsOpen) renderMealsPage();
+  }
+  function renderLibrary() {
+    var ul = $('library-list'), chips = $('library-chips'); ul.innerHTML = ''; chips.innerHTML = '';
+    ['All'].concat(RECIPE_CATS).forEach(function (c) {
+      var b = el('button', 'chip' + (libFilter === c ? ' on' : ''), c);
+      b.setAttribute('aria-pressed', libFilter === c ? 'true' : 'false');
+      b.addEventListener('click', function () { libFilter = c; renderLibrary(); });
+      chips.appendChild(b);
+    });
+    if (!RC) { $('library-summary').textContent = ''; var l0 = el('li'); l0.appendChild(el('div', 'empty', 'Loading…')); ul.appendChild(l0); return; }
+    $('library-summary').textContent = plural(RC.items.length, 'recipe', 'recipes');
+    $('library-starter').style.display = RC.items.some(function (r) { return r.by === 'PorterPilot'; }) ? 'none' : '';
+    var q = libSearch.trim().toLowerCase();
+    var items = RC.items.filter(function (r) {
+      if (libFilter !== 'All' && r.category !== libFilter) return false;
+      if (q && (r.name + ' ' + r.ingredients.map(function (x) { return x.item; }).join(' ')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (!items.length) {
+      var l1 = el('li'); l1.appendChild(el('div', 'empty', RC.items.length ? 'No recipes match.' : 'No recipes yet. Tap Add the starter recipe pack below, or Add recipe.')); ul.appendChild(l1); return;
+    }
+    items.forEach(function (r) {
+      var miss = recipeMissing(r);
+      var li = el('li'), b = el('button', 'row'); b.style.setProperty('--c', 'var(--a-meal)');
+      var m = el('div', 'main'); m.appendChild(el('div', 'title', r.name));
+      m.appendChild(el('div', 'sub', [r.category, r.time, r.serves ? 'serves ' + r.serves : ''].filter(Boolean).join(', ')));
+      b.appendChild(m);
+      b.appendChild(el('span', 'tag' + (miss.length ? ' warn' : ' ok'), miss.length ? 'Need ' + miss.length : 'Have all'));
+      b.addEventListener('click', function () { recipeView = r; openSheet('recipe-view'); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  // ----- Open one recipe -----
+  function buildRecipeView(body) {
+    var r = recipeView, missing = recipeMissing(r);
+    $('sheet-title').textContent = r.name;
+    $('sheet-sub').textContent = [r.category, r.time, r.serves ? 'serves ' + r.serves : ''].filter(Boolean).join(', ');
+    body.appendChild(el('h2', 'sechead', 'Ingredients'));
+    var ul = el('ul', 'rows');
+    r.ingredients.forEach(function (x) {
+      var have = missing.indexOf(x.item) < 0;
+      var li = el('li'), row = el('div', 'row'); row.style.setProperty('--c', have ? 'var(--accent)' : 'var(--sun)');
+      var m = el('div', 'main'); m.appendChild(el('div', 'title', x.item));
+      m.appendChild(el('div', 'sub', [x.qty, x.unit].filter(Boolean).join(' ')));
+      row.appendChild(m);
+      row.appendChild(el('span', 'tag' + (have ? ' ok' : ' warn'), have ? 'In stock' : 'Need'));
+      li.appendChild(row); ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    if (r.steps.length) {
+      body.appendChild(el('h2', 'sechead', 'Method'));
+      var ol = el('ol'); ol.style.paddingLeft = '20px';
+      r.steps.forEach(function (s) { ol.appendChild(el('li', null, s)); });
+      body.appendChild(ol);
+    }
+    var btns = el('div', 'recbtns');
+    if (missing.length) {
+      var sb = el('button', 'pbtn strong', 'Add ' + plural(missing.length, 'missing item', 'missing items') + ' to shopping list');
+      sb.addEventListener('click', function () {
+        sb.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (n) { toast(n ? plural(n, 'item', 'items') + ' added to the shopping list' : 'Already on your list'); load(); })
+          .withFailureHandler(function (err) { errToast(err); sb.disabled = false; })
+          .addToShoppingList(missing);
+      });
+      btns.appendChild(sb);
+    }
+    [['Cook tonight', 0], ['Cook tomorrow', 1]].forEach(function (x) {
+      var b = el('button', 'pbtn', x[0]);
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        google.script.run
+          .withSuccessHandler(function () { toast(r.name + ' planned'); closeSheet(); loadMeals(); load(); })
+          .withFailureHandler(function (err) { errToast(err); b.disabled = false; })
+          .addMeal({ date: plannedDate(x[1]), meal: r.name, notes: '' });
+      });
+      btns.appendChild(b);
+    });
+    var eb = el('button', 'pbtn', 'Edit recipe');
+    eb.addEventListener('click', function () { recipeDraft = r; openSheet('recipe-form'); });
+    btns.appendChild(eb);
+    body.appendChild(btns);
+  }
+
+  // ----- Add / edit recipe form -----
+  function buildRecipeForm(body) {
+    var r = recipeDraft;
+    var ings = r ? r.ingredients.map(function (x) { return { item: x.item, qty: x.qty, unit: x.unit }; }) : [{ item: '', qty: '1', unit: 'pcs' }];
+    var steps = r && r.steps.length ? r.steps.slice() : [''];
+    $('sheet-title').textContent = r ? 'Edit recipe' : 'Add a recipe';
+    $('sheet-sub').textContent = 'Fill in the boxes, then tap Save.';
+    function opts(list) { return list.map(function (x) { return { v: x, l: x }; }); }
+    function selectOnly(list, val, label) {
+      var s = el('select'); s.setAttribute('aria-label', label);
+      list.forEach(function (x) { var o = el('option', null, x); o.value = x; if (x === val) o.selected = true; s.appendChild(o); });
+      return s;
+    }
+    body.appendChild(fieldEl('Recipe name', 'rc-name', 'text', r ? r.name : '', '', { placeholder: 'e.g. Creamy chicken pasta', autocomplete: 'off', maxlength: '100' }));
+    body.appendChild(selectEl('Category', 'rc-cat', opts(RECIPE_CATS), r ? r.category : 'Dinner'));
+    body.appendChild(selectEl('Serves', 'rc-serves', opts(RECIPE_SERVES), r ? String(r.serves) : '4'));
+    body.appendChild(selectEl('Time', 'rc-time', opts(RECIPE_TIMES), r ? r.time : '30 min'));
+
+    var dl = el('datalist'); dl.id = 'rc-stock';
+    S.stock.forEach(function (s) { var o = el('option'); o.value = s.item; dl.appendChild(o); });
+    body.appendChild(dl);
+
+    var ingField = el('div', 'field'), ingBox = el('div');
+    ingField.appendChild(el('label', null, 'Ingredients')); ingField.appendChild(ingBox);
+    function renderIngs() {
+      ingBox.innerHTML = '';
+      ings.forEach(function (x, idx) {
+        var row = el('div', 'ingrow');
+        var name = el('input', 'search'); name.type = 'text'; name.value = x.item; name.placeholder = 'Ingredient';
+        name.setAttribute('list', 'rc-stock'); name.setAttribute('aria-label', 'Ingredient ' + (idx + 1)); name.maxLength = 60;
+        name.addEventListener('input', function () { x.item = name.value; });
+        var q = selectOnly(RECIPE_QTYS, x.qty, 'Quantity'); q.addEventListener('change', function () { x.qty = q.value; });
+        var u = selectOnly(RECIPE_UNITS, x.unit, 'Unit'); u.addEventListener('change', function () { x.unit = u.value; });
+        var del = el('button', 'stepbtn', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Remove ingredient');
+        del.addEventListener('click', function () { ings.splice(idx, 1); if (!ings.length) ings.push({ item: '', qty: '1', unit: 'pcs' }); renderIngs(); });
+        row.appendChild(name); row.appendChild(q); row.appendChild(u); row.appendChild(del);
+        ingBox.appendChild(row);
+      });
+    }
+    renderIngs();
+    var addIng = el('button', 'pbtn', '+ Add ingredient'); addIng.type = 'button';
+    addIng.addEventListener('click', function () { ings.push({ item: '', qty: '1', unit: 'pcs' }); renderIngs(); });
+    ingField.appendChild(addIng); body.appendChild(ingField);
+
+    var stepField = el('div', 'field'), stepBox = el('div');
+    stepField.appendChild(el('label', null, 'Method')); stepField.appendChild(stepBox);
+    function renderSteps() {
+      stepBox.innerHTML = '';
+      steps.forEach(function (s, idx) {
+        var row = el('div', 'ingrow steprow');
+        row.appendChild(el('span', 'stepno', String(idx + 1)));
+        var t = el('textarea', 'search'); t.rows = 2; t.value = s; t.placeholder = 'Step ' + (idx + 1); t.maxLength = 400;
+        t.addEventListener('input', function () { steps[idx] = t.value; });
+        var del = el('button', 'stepbtn', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Remove step');
+        del.addEventListener('click', function () { steps.splice(idx, 1); if (!steps.length) steps.push(''); renderSteps(); });
+        row.appendChild(t); row.appendChild(del); stepBox.appendChild(row);
+      });
+    }
+    renderSteps();
+    var addStep = el('button', 'pbtn', '+ Add step'); addStep.type = 'button';
+    addStep.addEventListener('click', function () { steps.push(''); renderSteps(); });
+    stepField.appendChild(addStep); body.appendChild(stepField);
+
+    formButtons(body, {
+      editing: r, addFn: 'addRecipe', updateFn: 'updateRecipe', deleteFn: 'deleteRecipe', deleteLabel: 'Delete recipe',
+      read: function () {
+        var d = { name: $('rc-name').value, category: $('rc-cat').value, serves: $('rc-serves').value, time: $('rc-time').value,
+          ingredients: ings.filter(function (x) { return x.item.trim(); }), steps: steps.filter(function (s) { return s.trim(); }) };
+        if (!d.name.trim()) { toast('Please enter the recipe name'); return null; }
+        if (!d.ingredients.length) { toast('Please add at least one ingredient'); return null; }
+        return d;
+      },
+      updateArgs: function (d) { return [r.row, r.id, d]; },
+      deleteArgs: function () { return [r.row, r.id]; },
+      addedText: function (d) { return d.name.trim() + ' saved'; },
+      deletedText: 'Recipe deleted',
+      after: function () { loadRecipes(); }
+    });
+  }
+
+  // ----- Connect it all to the rest of the app -----
+  var _renderSheetR = renderSheet;
+  renderSheet = function () {
+    if (mode === 'recipe-form' || mode === 'recipe-view') {
+      var body = $('sheet-body'); body.innerHTML = '';
+      $('close').style.display = ''; $('close').textContent = mode === 'recipe-view' ? 'Done' : 'Cancel';
+      if (mode === 'recipe-form') buildRecipeForm(body); else buildRecipeView(body);
+      return;
+    }
+    _renderSheetR();
+  };
+  var _renderMealsPage = renderMealsPage;
+  renderMealsPage = function () { _renderMealsPage(); renderMyRecipes(); };
+  var _showMealsPage = showMealsPage;
+  showMealsPage = function () { _showMealsPage(); loadRecipes(); };
+  var _closeSheetL = closeSheet;
+  closeSheet = function () { _closeSheetL(); if (libraryOpen) renderLibrary(); };
+  $('close').addEventListener('click', function () { if (libraryOpen) renderLibrary(); });
+
+  $('recipes-add').addEventListener('click', function () { recipeDraft = null; openSheet('recipe-form'); });
+  $('library-back').addEventListener('click', hideLibraryPage);
+  $('library-add').addEventListener('click', function () { recipeDraft = null; openSheet('recipe-form'); });
+  $('library-search').addEventListener('input', function (e) { libSearch = e.target.value; renderLibrary(); });
+  $('library-starter').addEventListener('click', function () {
+    var b = $('library-starter'); b.disabled = true; b.textContent = 'Adding…';
+    google.script.run
+      .withSuccessHandler(function (n) {
+        toast(n ? plural(n, 'recipe', 'recipes') + ' added to your library' : 'The starter recipes are already in your library');
+        b.disabled = false; b.textContent = 'Add the starter recipe pack'; loadRecipes();
+      })
+      .withFailureHandler(function (err) { errToast(err); b.disabled = false; b.textContent = 'Add the starter recipe pack'; })
+      .addStarterRecipes();
+  });
+
+  // "Open recipe library" button on the Meals page
+  var libBtn = el('button', 'pbtn', 'Open recipe library'); libBtn.style.width = '100%'; libBtn.style.marginTop = '10px';
+  $('recipes-list').insertAdjacentElement('afterend', libBtn);
+  libBtn.addEventListener('click', showLibraryPage);
+
+  // "Recipes" tile in the + menu
+  var _buildAddMenuL = buildAddMenu;
+  buildAddMenu = function (body) {
+    _buildAddMenuL(body);
+    var grid = body.querySelector('.addgrid'); if (!grid) return;
+    var b = el('button', 'addtile'); b.type = 'button';
+    var ic = el('span', 'addicon'); ic.style.setProperty('--c', 'var(--a-meal)');
+    ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS.meals + '</svg>';
+    b.appendChild(ic); b.appendChild(el('span', null, 'Recipes'));
+    b.addEventListener('click', function () { closeSheet(); showLibraryPage(); });
+    grid.appendChild(b);
+  };
+
+  // ---------- PorterPilot: toddler Play tab (part A) ----------
+  var AD = null, actFilter = 'All', actView = null, actPlanItem = null, actDraft = null, actDoneItem = null;
+  var ACT_AREAS = ['Language', 'Cognitive', 'Fine motor', 'Gross motor', 'Sensory', 'Practical life', 'Pretend play'];
+  var ACT_COLORS = { 'Language': 'var(--a-cal)', 'Cognitive': 'var(--a-stock)', 'Fine motor': 'var(--a-meal)', 'Gross motor': 'var(--a-chore)', 'Sensory': 'var(--a-baby)', 'Practical life': 'var(--a-admin)', 'Pretend play': 'var(--a-bill)' };
+  var ACT_TIMES = ['5 min', '10 min', '15 min', '20 min', '30 min'];
+  var ACT_AGES = ['6', '9', '12', '15', '18', '24', '30', '36', '48'];
+
+  function todayStr() { return inputDate(Date.now()); }
+  function todaysPlan() { if (!AD) return []; var t = todayStr(); return AD.plan.filter(function (p) { return p.date === t; }); }
+  function loadPlay() {
+    google.script.run
+      .withSuccessHandler(function (d) { AD = d; if (!mode) { if (babyOpen && babyTab === 'play') renderBabyPage(); if (S) renderToday(); } })
+      .withFailureHandler(function () { if (!AD) AD = { library: [], plan: [] }; })
+      .getPlayData();
+  }
+  function planAct(a, btn) {
+    if (btn) btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(function () { toast(a.name + ' added to today'); if (mode) closeSheet(); loadPlay(); })
+      .withFailureHandler(function (err) { errToast(err); if (btn) btn.disabled = false; })
+      .planPlayActivity(a.id, todayStr());
+  }
+  function actPlanRow(p) {
+    var li = el('li'), row = el('div', 'row' + (p.done ? ' done' : '')); row.style.setProperty('--c', ACT_COLORS[p.area] || 'var(--a-baby)');
+    var tick = el('button', 'tick tickbtn'); tick.innerHTML = TICK_SVG;
+    tick.setAttribute('aria-label', (p.done ? 'Mark not done: ' : 'Mark done: ') + p.name);
+    tick.addEventListener('click', function () {
+      if (p.done) {
+        tick.disabled = true;
+        google.script.run.withSuccessHandler(function () { loadPlay(); })
+          .withFailureHandler(function (err) { errToast(err); tick.disabled = false; }).undoPlayActivity(p.id);
+      } else { actDoneItem = p; openSheet('act-done'); }
+    });
+    var main = el('button', 'smain'); main.setAttribute('aria-label', 'Open ' + p.name);
+    main.appendChild(el('div', 'title', p.name));
+    var sub = p.done ? 'Done' + (p.by ? ' by ' + p.by : '') + (p.note ? ': ' + p.note : '') : p.area + ', planned';
+    if (p.date !== todayStr()) sub = dayLabel(new Date(p.date + 'T12:00:00')) + ', ' + sub;
+    main.appendChild(el('div', 'sub', sub));
+    main.addEventListener('click', function () {
+      actView = AD.library.filter(function (x) { return x.id === p.activityId; })[0] || { id: '', name: p.name, area: p.area, time: '', needs: '', steps: [], ageFrom: 0, ageTo: 0 };
+      actPlanItem = p; openSheet('act-view');
+    });
+    row.appendChild(tick); row.appendChild(main);
+    li.appendChild(row); return li;
+  }
+  function babyPlay(box) {
+    if (!AD) { box.appendChild(el('div', 'empty', 'Loading…')); return; }
+    var plan = todaysPlan();
+    box.appendChild(el('h2', 'sechead', 'Today’s plan'));
+    if (!plan.length) box.appendChild(el('div', 'empty', 'Nothing planned yet. Pick something from the library below.'));
+    else { var ul = el('ul', 'rows'); plan.forEach(function (p) { ul.appendChild(actPlanRow(p)); }); box.appendChild(ul); }
+
+    var recent = AD.plan.filter(function (p) { return p.done && p.date !== todayStr(); }).slice(0, 10);
+    if (recent.length) {
+      box.appendChild(el('h2', 'sechead', 'Recently done'));
+      var ru = el('ul', 'rows'); recent.forEach(function (p) { ru.appendChild(actPlanRow(p)); }); box.appendChild(ru);
+    }
+
+    box.appendChild(el('h2', 'sechead', 'Activity library'));
+    var chips = el('div', 'chips');
+    ['All'].concat(ACT_AREAS).forEach(function (a) {
+      var c = el('button', 'chip' + (actFilter === a ? ' on' : ''), a);
+      c.setAttribute('aria-pressed', actFilter === a ? 'true' : 'false');
+      c.addEventListener('click', function () { actFilter = a; renderBabyPage(); });
+      chips.appendChild(c);
+    });
+    box.appendChild(chips);
+    var lib = AD.library.filter(function (a) { return actFilter === 'All' || a.area === actFilter; });
+    if (!lib.length) {
+      box.appendChild(el('div', 'empty', AD.library.length ? 'No activities in this area yet.' : 'No activities yet. Tap Add the starter activity pack below.'));
+    } else {
+      var lu = el('ul', 'rows'), planned = plan.map(function (p) { return p.activityId; });
+      lib.forEach(function (a) {
+        var li = el('li'), row = el('div', 'row'); row.style.setProperty('--c', ACT_COLORS[a.area] || 'var(--a-baby)');
+        var main = el('button', 'smain'); main.setAttribute('aria-label', 'Open ' + a.name);
+        main.appendChild(el('div', 'title', a.name));
+        main.appendChild(el('div', 'sub', [a.area, a.time, a.ageFrom + '–' + a.ageTo + ' months'].join(', ')));
+        main.addEventListener('click', function () { actView = a; actPlanItem = null; openSheet('act-view'); });
+        row.appendChild(main);
+        if (planned.indexOf(a.id) >= 0) row.appendChild(el('span', 'tag ok', 'Today'));
+        else {
+          var add = el('button', 'pbtn strong', '+ Today');
+          add.addEventListener('click', function () { planAct(a, add); });
+          row.appendChild(add);
+        }
+        li.appendChild(row); lu.appendChild(li);
+      });
+      box.appendChild(lu);
+    }
+    if (!AD.library.some(function (a) { return a.by === 'PorterPilot v2'; })) {
+      var st = el('button', 'pbtn', 'Add the starter activity pack'); st.style.width = '100%'; st.style.marginTop = '14px';
+      st.addEventListener('click', function () {
+        st.disabled = true; st.textContent = 'Adding…';
+        google.script.run
+          .withSuccessHandler(function (n) { toast(n ? plural(n, 'activity', 'activities') + ' added' : 'Already added'); loadPlay(); })
+          .withFailureHandler(function (err) { errToast(err); st.disabled = false; st.textContent = 'Add the starter activity pack'; })
+          .addStarterPlay();
+      });
+      box.appendChild(st);
+    }
+  }
+  // ---------- end of part A ----------
+
+  // ---------- PorterPilot: toddler Play tab (part B) ----------
+  function buildActView(body) {
+    var a = actView, p = actPlanItem;
+    $('sheet-title').textContent = a.name;
+    $('sheet-sub').textContent = [a.area, a.time, a.ageFrom ? a.ageFrom + '–' + a.ageTo + ' months' : ''].filter(Boolean).join(', ');
+    if (a.needs) { body.appendChild(el('h2', 'sechead', 'You need')); body.appendChild(el('p', null, a.needs)); }
+    if (a.steps && a.steps.length) {
+      body.appendChild(el('h2', 'sechead', 'How to'));
+      var ol = el('ol'); ol.style.paddingLeft = '20px';
+      a.steps.forEach(function (s) { ol.appendChild(el('li', null, s)); });
+      body.appendChild(ol);
+    }
+    if (p && p.done) body.appendChild(el('p', 'psum left', 'Done' + (p.by ? ' by ' + p.by : '') + (p.note ? ': “' + p.note + '”' : '')));
+    var btns = el('div', 'recbtns');
+    if (p && !p.done) {
+      var d = el('button', 'pbtn strong', 'Mark done');
+      d.addEventListener('click', function () { actDoneItem = p; openSheet('act-done'); });
+      btns.appendChild(d);
+      var rm = el('button', 'pbtn', 'Remove from today');
+      rm.addEventListener('click', function () {
+        rm.disabled = true;
+        google.script.run.withSuccessHandler(function () { toast('Removed from today'); closeSheet(); loadPlay(); })
+          .withFailureHandler(function (err) { errToast(err); rm.disabled = false; }).removePlannedPlay(p.id);
+      });
+      btns.appendChild(rm);
+    } else if (!p && a.id) {
+      var already = todaysPlan().some(function (x) { return x.activityId === a.id; });
+      if (!already) { var t = el('button', 'pbtn strong', 'Add to today'); t.addEventListener('click', function () { planAct(a, t); }); btns.appendChild(t); }
+    }
+    if (a.id && a.row) {
+      var e = el('button', 'pbtn', 'Edit activity');
+      e.addEventListener('click', function () { actDraft = a; openSheet('act-form'); });
+      btns.appendChild(e);
+    }
+    body.appendChild(btns);
+  }
+
+  function buildActDone(body) {
+    var p = actDoneItem;
+    $('sheet-title').textContent = p.name;
+    $('sheet-sub').textContent = 'How did it go? (optional)';
+    var chips = el('div', 'chips'); chips.style.flexWrap = 'wrap'; chips.style.marginBottom = '12px';
+    ['Loved it', 'Liked it', 'Not interested', 'Got bored quickly', 'Too hard', 'Did it twice'].forEach(function (w) {
+      var c = el('button', 'chip', w); c.addEventListener('click', function () { $('ad-note').value = w; }); chips.appendChild(c);
+    });
+    body.appendChild(chips);
+    body.appendChild(fieldEl('Note', 'ad-note', 'text', '', '', { placeholder: 'e.g. loved the splashing', autocomplete: 'off', maxlength: '300' }));
+    var save = el('button', 'savebtn', 'Mark as done');
+    save.addEventListener('click', function () {
+      save.disabled = true; save.textContent = 'Saving…';
+      google.script.run
+        .withSuccessHandler(function () { toast(p.name + ': done'); closeSheet(); loadPlay(); })
+        .withFailureHandler(function (err) { errToast(err); save.disabled = false; save.textContent = 'Mark as done'; })
+        .completePlayActivity(p.id, $('ad-note').value);
+    });
+    body.appendChild(save);
+  }
+
+  function buildActForm(body) {
+    var a = actDraft, steps = a && a.steps.length ? a.steps.slice() : [''];
+    function opts(list) { return list.map(function (x) { return { v: x, l: x }; }); }
+    $('sheet-title').textContent = a ? 'Edit activity' : 'Add an activity';
+    $('sheet-sub').textContent = 'Fill in the boxes, then tap Save.';
+    body.appendChild(fieldEl('Activity name', 'ac-name', 'text', a ? a.name : '', '', { placeholder: 'e.g. Bubble chase', autocomplete: 'off', maxlength: '80' }));
+    body.appendChild(selectEl('Development area', 'ac-area', opts(ACT_AREAS), a ? a.area : 'Language'));
+    body.appendChild(selectEl('How long', 'ac-time', opts(ACT_TIMES), a ? a.time : '10 min'));
+    body.appendChild(selectEl('From age (months)', 'ac-from', opts(ACT_AGES), a ? String(a.ageFrom) : '12'));
+    body.appendChild(selectEl('To age (months)', 'ac-to', opts(ACT_AGES), a ? String(a.ageTo) : '18'));
+    body.appendChild(fieldEl('What you need (optional)', 'ac-needs', 'text', a ? a.needs : '', '', { placeholder: 'e.g. bubbles, a garden', autocomplete: 'off', maxlength: '200' }));
+    var sf = el('div', 'field'), sb = el('div'); sf.appendChild(el('label', null, 'How to')); sf.appendChild(sb);
+    function renderSteps() {
+      sb.innerHTML = '';
+      steps.forEach(function (s, idx) {
+        var row = el('div', 'ingrow steprow');
+        row.appendChild(el('span', 'stepno', String(idx + 1)));
+        var t = el('textarea', 'search'); t.rows = 2; t.value = s; t.placeholder = 'Step ' + (idx + 1); t.maxLength = 300;
+        t.addEventListener('input', function () { steps[idx] = t.value; });
+        var del = el('button', 'stepbtn', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Remove step');
+        del.addEventListener('click', function () { steps.splice(idx, 1); if (!steps.length) steps.push(''); renderSteps(); });
+        row.appendChild(t); row.appendChild(del); sb.appendChild(row);
+      });
+    }
+    renderSteps();
+    var addS = el('button', 'pbtn', '+ Add step'); addS.type = 'button';
+    addS.addEventListener('click', function () { steps.push(''); renderSteps(); });
+    sf.appendChild(addS); body.appendChild(sf);
+    formButtons(body, {
+      editing: a, addFn: 'addPlayActivity', updateFn: 'updatePlayActivity', deleteFn: 'deletePlayActivity', deleteLabel: 'Delete activity',
+      read: function () {
+        var d = { name: $('ac-name').value, area: $('ac-area').value, time: $('ac-time').value, ageFrom: $('ac-from').value, ageTo: $('ac-to').value,
+          needs: $('ac-needs').value, steps: steps.filter(function (s) { return s.trim(); }) };
+        if (!d.name.trim()) { toast('Please enter the activity name'); return null; }
+        if (Number(d.ageTo) < Number(d.ageFrom)) { toast('The "to" age must be the same or older'); return null; }
+        return d;
+      },
+      updateArgs: function (d) { return [a.id, d]; },
+      deleteArgs: function () { return [a.id]; },
+      addedText: function (d) { return d.name.trim() + ' added'; },
+      deletedText: 'Activity deleted',
+      after: function () { loadPlay(); }
+    });
+  }
+
+  // ----- Connect the Play tab to the rest of the app -----
+  var _renderSheetA = renderSheet;
+  renderSheet = function () {
+    if (mode === 'act-view' || mode === 'act-done' || mode === 'act-form') {
+      var body = $('sheet-body'); body.innerHTML = '';
+      $('close').style.display = ''; $('close').textContent = mode === 'act-view' ? 'Done' : 'Cancel';
+      if (mode === 'act-view') buildActView(body); else if (mode === 'act-done') buildActDone(body); else buildActForm(body);
+      return;
+    }
+    _renderSheetA();
+  };
+  var _renderBabyPage = renderBabyPage;
+  renderBabyPage = function () {
+    _renderBabyPage();
+    var tabs = $('baby-tabs');
+    tabs.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    var pb = el('button', 'segbtn' + (babyTab === 'play' ? ' on' : ''), 'Play');
+    pb.setAttribute('aria-pressed', babyTab === 'play' ? 'true' : 'false');
+    pb.addEventListener('click', function () { babyTab = 'play'; renderBabyPage(); if (!AD) loadPlay(); });
+    tabs.appendChild(pb);
+    if (babyTab === 'play') {
+      $('baby-add').textContent = 'Add activity';
+      var box = $('baby-body'); box.innerHTML = ''; babyPlay(box);
+    }
+  };
+  (function () {
+    var oldAdd = $('baby-add'), newAdd = oldAdd.cloneNode(true);
+    oldAdd.parentNode.replaceChild(newAdd, oldAdd);
+    newAdd.addEventListener('click', function () {
+      if (babyTab === 'play') { actDraft = null; openSheet('act-form'); return; }
+      if (!B) return;
+      if (babyTab === 'today') openLogForm(); else if (babyTab === 'clinic') openClinicForm(null); else openGrowthForm(null);
+    });
+  })();
+  var _renderTodayA = renderToday;
+  renderToday = function () {
+    _renderTodayA();
+    var plan = todaysPlan(); if (!plan.length) return;
+    var ul = $('today');
+    if (ul.querySelector('.empty')) ul.innerHTML = '';
+    plan.forEach(function (p) {
+      var li = el('li'), b = el('button', 'row' + (p.done ? ' done' : '')); b.style.setProperty('--c', ACT_COLORS[p.area] || 'var(--a-baby)');
+      var tick = el('span', 'tick'); tick.innerHTML = TICK_SVG;
+      var m = el('div', 'main'); m.appendChild(el('div', 'title', p.name));
+      m.appendChild(el('div', 'sub', p.done ? 'Done' + (p.by ? ' by ' + p.by : '') : 'Play activity'));
+      b.appendChild(tick); b.appendChild(m);
+      b.addEventListener('click', function () { showBabyPage(); babyTab = 'play'; renderBabyPage(); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  };
+  var _loadA = load;
+  load = function () { _loadA(); loadPlay(); };
+  // ---------- end of part B ----------
 
   // ---------- Start ----------
   function renderAll() {
