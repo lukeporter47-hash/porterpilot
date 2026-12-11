@@ -49,7 +49,7 @@ visitor's* household Spreadsheet. Nothing else had to change.
 | `Theme.html` | PorterPilot redesign: cream/forest-green theme, Fraunces + Inter fonts, bottom bar with centre **+** button, recipe form styles. Pulled into `Index.html` and `Gate.html` with `<?!= include('Theme'); ?>` |
 | `Recipes.gs` | Family recipes + recipe library (Recipes tab), with a 15-meal starter pack. Choosing a recipe adds only the missing (not-in-stock) ingredients to the shopping list |
 | `Play.gs` | Toddler Play tab on the Baby page: activity library (98 starter activities for 12-18 months across 7 development areas), today's plan, done + notes (PlayActivities and PlayLog tabs) |
-| `Nanny.gs` | Nanny week planner backend: standard week template, this week's morning/afternoon jobs, tick + note (NannyWeekTemplate and NannyWeek tabs). The screens for it are still to be added |
+| `Nanny.gs` | Nanny week planner: set a standard week once (morning/afternoon jobs per day: chores, baby routine, play activities), fill any week from it in one tap, tick off with a note (NannyWeekTemplate and NannyWeek tabs). Shown as the **Week** tab on the Nanny page, on the Home screen's Today card, and in the Nanny Portal |
 | `appsscript.json` | Manifest — sets the web app execution/access mode |
 | `assets/logo.png` | PorterPilot logo mark |
 | `NannyPortal/Code.gs`, `NannyPortal/Index.html` | A standalone, separate Apps Script project (not deployed as part of this one) giving a nanny her own log/instructions page **without** ever granting her access to the household Sheet. See "Nanny Portal" below |
@@ -122,6 +122,12 @@ project that each household admin deploys themselves:
     one); Solids also asks what he ate.
   - **Nappy** — pick Pee, Poop or Both, then an optional note with
     quick-tap suggestions (Normal, Runny, Diarrhea, Hard, Rash).
+  - **Today's jobs** — the jobs you planned for today on the main app's
+    Nanny > Week tab, plus any Play activities planned for today. She can
+    tick each one off with an optional note; she can't add, change or
+    delete jobs. After updating the main app, copy the new
+    `NannyPortal/Code.gs` and `NannyPortal/Index.html` into your Portal
+    project too, then Deploy > Manage deployments > edit > New version.
   - **Nap** — pick a quick duration (15 min up to 3 h) or type the
     minutes, with an optional "how did he sleep?" chip (Well, Restless,
     Woke often, Hard to settle) and an optional note.

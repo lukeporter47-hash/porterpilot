@@ -4965,6 +4965,296 @@
   load = function () { _loadA(); loadPlay(); };
   // ---------- end of part B ----------
 
+  // ---------- PorterPilot: nanny week planner (Week tab on the Nanny page) ----------
+  var NW = null, NWT = [], nwView = 'week', nwWeekStart = '', nwDay = 0, nwDraft = null, nwDoneItem = null, nwLoading = false;
+  var NW_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var NW_SLOTS = ['Morning', 'Afternoon'];
+  var NW_TYPES = ['Chore', 'Baby routine', 'Play activity'];
+  var NW_TYPE_COLORS = { 'Chore': 'var(--a-chore)', 'Baby routine': 'var(--a-baby)', 'Play activity': 'var(--a-cal)' };
+  var NW_CHORE_IDEAS = ['Laundry', 'Ironing', 'Fold and pack away laundry', 'Wash dishes', 'Clean the kitchen', 'Vacuum', 'Mop floors',
+    'Clean bathrooms', 'Change bed linen', 'Wipe surfaces', 'Take out the bins', 'Wash and sterilise bottles', 'Tidy the toys', 'Water the plants'];
+  var NW_ROUTINE_IDEAS = ['Morning bottle', 'Breakfast', 'Morning nap', 'Lunch', 'Afternoon nap', 'Afternoon snack', 'Outside play',
+    'Bath time', 'Supper', 'Nappy check', 'Pack the nappy bag'];
+
+  function nwMonday(ms) {
+    var d = new Date(ms); d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return inputDate(d.getTime());
+  }
+  function nwDate(i) { var d = new Date(nwWeekStart + 'T12:00:00'); d.setDate(d.getDate() + i); return d; }
+  function nwTodayIndex() { return (new Date().getDay() + 6) % 7; }
+  function nwWeekLabel() {
+    var a = nwDate(0), b = nwDate(6);
+    var f = function (d, m) { return d.toLocaleDateString('en-ZA', m ? { day: 'numeric', month: 'short' } : { day: 'numeric' }); };
+    var thisWeek = nwWeekStart === nwMonday(Date.now());
+    return (thisWeek ? 'This week, ' : '') + (a.getMonth() === b.getMonth() ? f(a) : f(a, true)) + ' – ' + f(b, true);
+  }
+  function loadNannyWeek() {
+    if (!nwWeekStart) nwWeekStart = nwMonday(Date.now());
+    nwLoading = true;
+    var ws = nwWeekStart;
+    google.script.run
+      .withSuccessHandler(function (d) { if (ws !== nwWeekStart) return; NW = d; nwLoading = false; if (nannyOpen && nannyTab === 'week' && !mode) renderNannyPage(); })
+      .withFailureHandler(function () { nwLoading = false; if (!NW) NW = { weekStart: ws, template: [], items: [] }; if (nannyOpen && nannyTab === 'week' && !mode) renderNannyPage(); })
+      .getNannyWeek(ws);
+  }
+  function loadNannyToday() {
+    google.script.run
+      .withSuccessHandler(function (d) { NWT = d || []; if (S && !mode) renderToday(); })
+      .withFailureHandler(function () {})
+      .getNannyToday();
+  }
+  function nwRefresh() { loadNannyWeek(); loadNannyToday(); }
+
+  function nwRow(x, isTemplate) {
+    var li = el('li'), row = el('div', 'row' + (x.done ? ' done' : '')); row.style.setProperty('--c', NW_TYPE_COLORS[x.type] || 'var(--a-chore)');
+    if (!isTemplate) {
+      var tick = el('button', 'tick tickbtn'); tick.innerHTML = TICK_SVG;
+      tick.setAttribute('aria-label', (x.done ? 'Mark not done: ' : 'Mark done: ') + x.task);
+      tick.addEventListener('click', function () {
+        if (x.done) {
+          tick.disabled = true;
+          google.script.run.withSuccessHandler(nwRefresh)
+            .withFailureHandler(function (err) { errToast(err); tick.disabled = false; }).undoNannyTask(x.id);
+        } else { nwDoneItem = x; openSheet('nw-done'); }
+      });
+      row.appendChild(tick);
+    }
+    var main = el('button', 'smain'); main.setAttribute('aria-label', 'Edit ' + x.task);
+    main.appendChild(el('div', 'title', x.task));
+    var sub = x.type;
+    if (x.done) sub = 'Done' + (x.by ? ' by ' + x.by : '') + (x.note ? ': ' + x.note : '');
+    main.appendChild(el('div', 'sub', sub));
+    main.addEventListener('click', function () { nwDraft = { item: x, template: !!isTemplate }; openSheet('nw-form'); });
+    row.appendChild(main);
+    li.appendChild(row); return li;
+  }
+
+  function nannyWeekTab(box) {
+    if (!nwWeekStart) nwWeekStart = nwMonday(Date.now());
+    var seg = el('div', 'chips');
+    [['week', 'This week'], ['template', 'Standard week']].forEach(function (v) {
+      var c = el('button', 'chip' + (nwView === v[0] ? ' on' : ''), v[1]);
+      c.setAttribute('aria-pressed', nwView === v[0] ? 'true' : 'false');
+      c.addEventListener('click', function () { nwView = v[0]; renderNannyPage(); });
+      seg.appendChild(c);
+    });
+    box.appendChild(seg);
+    if (!NW) { box.appendChild(el('div', 'empty', 'Loading…')); if (!nwLoading) loadNannyWeek(); return; }
+
+    var isTpl = nwView === 'template';
+    if (!isTpl) {
+      var nav = el('div', 'nwweek');
+      var prev = el('button', 'pbtn', '‹'); prev.setAttribute('aria-label', 'Previous week');
+      var next = el('button', 'pbtn', '›'); next.setAttribute('aria-label', 'Next week');
+      [[prev, -7], [next, 7]].forEach(function (b) {
+        b[0].addEventListener('click', function () {
+          var d = new Date(nwWeekStart + 'T12:00:00'); d.setDate(d.getDate() + b[1]);
+          nwWeekStart = inputDate(d.getTime()); NW = null; nwDay = nwWeekStart === nwMonday(Date.now()) ? nwTodayIndex() : 0;
+          renderNannyPage(); loadNannyWeek();
+        });
+      });
+      nav.appendChild(prev); nav.appendChild(el('div', 'lbl', nwWeekLabel())); nav.appendChild(next);
+      box.appendChild(nav);
+    } else {
+      box.appendChild(el('p', 'psum left', 'Your usual week. Set it up once, then copy it into any week from the This week tab.'));
+    }
+
+    var items = isTpl ? NW.template : NW.items;
+    var dayItems = function (i) {
+      return items.filter(function (x) { return isTpl ? x.day === NW_DAYS[i] : x.date === inputDate(nwDate(i).getTime()); });
+    };
+    var days = el('div', 'nwdays'), todayIdx = nwWeekStart === nwMonday(Date.now()) ? nwTodayIndex() : -1;
+    NW_DAYS.forEach(function (dn, i) {
+      var list = dayItems(i), done = list.filter(function (x) { return x.done; }).length;
+      var b = el('button', 'nwday' + (nwDay === i ? ' on' : '') + (!isTpl && i === todayIdx ? ' today' : ''));
+      b.appendChild(el('span', 'd', dn));
+      if (!isTpl) b.appendChild(el('span', 'n', String(nwDate(i).getDate())));
+      b.appendChild(el('span', 'c', list.length ? (isTpl ? String(list.length) : done + '/' + list.length) : ''));
+      b.setAttribute('aria-pressed', nwDay === i ? 'true' : 'false');
+      b.setAttribute('aria-label', dn + (list.length ? ', ' + plural(list.length, 'job', 'jobs') : ', no jobs'));
+      b.addEventListener('click', function () { nwDay = i; renderNannyPage(); });
+      days.appendChild(b);
+    });
+    box.appendChild(days);
+
+    if (!isTpl && NW.template.length) {
+      var missing = NW.template.filter(function (t) {
+        var ds = inputDate(nwDate(NW_DAYS.indexOf(t.day)).getTime());
+        return !NW.items.some(function (x) { return x.date === ds && x.slot === t.slot && x.task.toLowerCase() === t.task.toLowerCase(); });
+      }).length;
+      if (missing) {
+        var fill = el('button', NW.items.length ? 'pbtn nwfill' : 'pbtn strong nwfill',
+          NW.items.length ? 'Add ' + plural(missing, 'missing job', 'missing jobs') + ' from the standard week' : 'Fill this week from the standard week');
+        fill.addEventListener('click', function () {
+          fill.disabled = true; fill.textContent = 'Filling…';
+          google.script.run
+            .withSuccessHandler(function (n) { toast(n ? plural(n, 'job', 'jobs') + ' added to this week' : 'This week already has everything'); nwRefresh(); })
+            .withFailureHandler(function (err) { errToast(err); fill.disabled = false; })
+            .applyNannyTemplate(nwWeekStart);
+        });
+        box.appendChild(fill);
+      }
+    } else if (!isTpl && !NW.items.length) {
+      var hint = el('button', 'pbtn nwfill', 'Set up your standard week first');
+      hint.addEventListener('click', function () { nwView = 'template'; renderNannyPage(); });
+      box.appendChild(hint);
+    }
+
+    var list = dayItems(nwDay);
+    var heading = isTpl ? 'Every ' + nwDate(nwDay).toLocaleDateString('en-ZA', { weekday: 'long' }) : dayLabel(nwDate(nwDay));
+    box.appendChild(el('h2', 'sechead', heading));
+    NW_SLOTS.forEach(function (slot) {
+      var sl = list.filter(function (x) { return x.slot === slot; });
+      box.appendChild(el('p', 'psum left', slot));
+      if (!sl.length) { box.appendChild(el('div', 'empty', 'Nothing planned.')); return; }
+      var ul = el('ul', 'rows'); sl.forEach(function (x) { ul.appendChild(nwRow(x, isTpl)); }); box.appendChild(ul);
+    });
+  }
+
+  function buildNwForm(body) {
+    var dr = nwDraft || { item: null, template: nwView === 'template' }, x = dr.item, isTpl = dr.template;
+    $('sheet-title').textContent = x ? 'Edit job' : (isTpl ? 'Add to the standard week' : 'Add a job');
+    $('sheet-sub').textContent = isTpl ? 'This job will repeat every week.' : 'For this week only.';
+    var dl = el('datalist'); dl.id = 'nw-ideas';
+    var ideas = {};
+    NW_CHORE_IDEAS.concat((S.chores || []).map(function (c) { return c.name; })).forEach(function (n) { ideas[n] = 'Chore'; });
+    NW_ROUTINE_IDEAS.forEach(function (n) { ideas[n] = 'Baby routine'; });
+    ((AD && AD.library) || []).forEach(function (a) { ideas[a.name] = 'Play activity'; });
+    Object.keys(ideas).sort().forEach(function (n) { var o = el('option'); o.value = n; dl.appendChild(o); });
+    body.appendChild(dl);
+    var f = fieldEl('Job', 'nw-task', 'text', x ? x.task : '', 'Type your own, or pick a suggestion.', { list: 'nw-ideas', autocomplete: 'off', maxlength: '100', placeholder: 'e.g. Laundry' });
+    body.appendChild(f);
+    body.appendChild(selectEl('Type', 'nw-type', NW_TYPES.map(function (t) { return { v: t, l: t }; }), x ? x.type : 'Chore'));
+    $('nw-task').addEventListener('change', function () { var t = ideas[$('nw-task').value.trim()]; if (t) $('nw-type').value = t; });
+    var dayOpts = NW_DAYS.map(function (d, i) {
+      return { v: String(i), l: isTpl ? nwDate(i).toLocaleDateString('en-ZA', { weekday: 'long' }) : nwDate(i).toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'short' }) };
+    });
+    var curDay = x ? (isTpl ? NW_DAYS.indexOf(x.day) : NW_DAYS.findIndex(function (d, i) { return inputDate(nwDate(i).getTime()) === x.date; })) : nwDay;
+    body.appendChild(selectEl('Day', 'nw-day', dayOpts, String(Math.max(0, curDay))));
+    if (x && !isTpl) $('nw-day').disabled = true;
+    body.appendChild(selectEl('When', 'nw-slot', NW_SLOTS.map(function (s) { return { v: s, l: s }; }), x ? x.slot : (new Date().getHours() >= 12 && !isTpl ? 'Afternoon' : 'Morning')));
+    formButtons(body, {
+      editing: x, deleteLabel: 'Delete job',
+      addFn: isTpl ? 'addTemplateTask' : 'addNannyTask',
+      updateFn: isTpl ? 'updateTemplateTask' : 'updateNannyTask',
+      deleteFn: isTpl ? 'deleteTemplateTask' : 'deleteNannyTask',
+      read: function () {
+        var i = Number($('nw-day').value);
+        var d = { task: $('nw-task').value.trim(), type: $('nw-type').value, slot: $('nw-slot').value, day: NW_DAYS[i], date: inputDate(nwDate(i).getTime()) };
+        if (!d.task) { toast('Please enter the job'); return null; }
+        nwDay = i;
+        return d;
+      },
+      updateArgs: function (d) { return [x.id, d]; },
+      deleteArgs: function () { return [x.id]; },
+      addedText: function (d) { return d.task + ' added'; },
+      deletedText: 'Job deleted',
+      after: function () { nwRefresh(); }
+    });
+  }
+
+  function buildNwDone(body) {
+    var x = nwDoneItem;
+    $('sheet-title').textContent = x.task;
+    $('sheet-sub').textContent = 'Anything to add? (optional)';
+    var chips = el('div', 'chips'); chips.style.flexWrap = 'wrap'; chips.style.marginBottom = '12px';
+    ['All done', 'Half done', 'Ran out of supplies', 'Did it later', 'Needs attention'].forEach(function (w) {
+      var c = el('button', 'chip', w); c.addEventListener('click', function () { $('nwd-note').value = w; }); chips.appendChild(c);
+    });
+    body.appendChild(chips);
+    body.appendChild(fieldEl('Note', 'nwd-note', 'text', '', '', { placeholder: 'e.g. out of washing powder', autocomplete: 'off', maxlength: '300' }));
+    var save = el('button', 'savebtn', 'Mark as done');
+    save.addEventListener('click', function () {
+      save.disabled = true; save.textContent = 'Saving…';
+      google.script.run
+        .withSuccessHandler(function () { toast(x.task + ': done'); closeSheet(); nwRefresh(); })
+        .withFailureHandler(function (err) { errToast(err); save.disabled = false; save.textContent = 'Mark as done'; })
+        .completeNannyTask(x.id, $('nwd-note').value);
+    });
+    body.appendChild(save);
+  }
+
+  // ----- Connect the Week tab to the Nanny page and the rest of the app -----
+  var _renderSheetNW = renderSheet;
+  renderSheet = function () {
+    if (mode === 'nw-form' || mode === 'nw-done') {
+      var body = $('sheet-body'); body.innerHTML = '';
+      $('close').style.display = ''; $('close').textContent = 'Cancel';
+      if (mode === 'nw-form') buildNwForm(body); else buildNwDone(body);
+      return;
+    }
+    _renderSheetNW();
+  };
+  var _renderNannyPage = renderNannyPage;
+  renderNannyPage = function () {
+    var week = nannyTab === 'week';
+    if (week) nannyTab = 'log';
+    _renderNannyPage();
+    if (week) nannyTab = 'week';
+    var tabs = $('nanny-tabs');
+    tabs.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    var wb = el('button', 'segbtn' + (week ? ' on' : ''), 'Week');
+    wb.setAttribute('aria-pressed', week ? 'true' : 'false');
+    wb.addEventListener('click', function () { nannyTab = 'week'; renderNannyPage(); if (!NW) loadNannyWeek(); });
+    tabs.insertBefore(wb, tabs.firstChild);
+    if (week) {
+      Array.prototype.forEach.call(tabs.children, function (b) { if (b !== wb) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); } });
+      $('nanny-add').style.display = ''; $('nanny-add').textContent = 'Add job';
+      var box = $('nanny-body'); box.innerHTML = ''; nannyWeekTab(box);
+    } else {
+      $('nanny-add').textContent = 'Add entry';
+    }
+  };
+  var _showNannyPage = showNannyPage;
+  showNannyPage = function () {
+    _showNannyPage();
+    if (!nannyOpen) return;
+    nannyTab = 'week'; nwView = 'week'; nwWeekStart = nwMonday(Date.now()); nwDay = nwTodayIndex();
+    renderNannyPage(); loadNannyWeek();
+  };
+  (function () {
+    var oldAdd = $('nanny-add'), newAdd = oldAdd.cloneNode(true);
+    oldAdd.parentNode.replaceChild(newAdd, oldAdd);
+    newAdd.addEventListener('click', function () {
+      if (nannyTab === 'week') { nwDraft = { item: null, template: nwView === 'template' }; openSheet('nw-form'); return; }
+      if (N) openNannyLogForm();
+    });
+  })();
+
+  // Today's nanny jobs on the Home screen's Today card
+  var _renderTodayNW = renderToday;
+  renderToday = function () {
+    _renderTodayNW();
+    if (!NWT.length) return;
+    var ul = $('today');
+    if (ul.querySelector('.empty')) ul.innerHTML = '';
+    NWT.slice().sort(function (a, b) { return NW_SLOTS.indexOf(a.slot) - NW_SLOTS.indexOf(b.slot); }).forEach(function (x) {
+      var li = el('li'), b = el('button', 'row' + (x.done ? ' done' : '')); b.style.setProperty('--c', NW_TYPE_COLORS[x.type] || 'var(--a-chore)');
+      var tick = el('span', 'tick'); tick.innerHTML = TICK_SVG;
+      var m = el('div', 'main'); m.appendChild(el('div', 'title', x.task));
+      m.appendChild(el('div', 'sub', x.done ? 'Done' + (x.by ? ' by ' + x.by : '') : 'Nanny, ' + x.slot.toLowerCase()));
+      b.appendChild(tick); b.appendChild(m);
+      b.addEventListener('click', showNannyPage);
+      li.appendChild(b); ul.appendChild(li);
+    });
+  };
+  var _loadNW = load;
+  load = function () { _loadNW(); loadNannyToday(); };
+
+  // "Nanny week" tile in the + menu
+  var _buildAddMenuNW = buildAddMenu;
+  buildAddMenu = function (body) {
+    _buildAddMenuNW(body);
+    var grid = body.querySelector('.addgrid'); if (!grid) return;
+    var b = el('button', 'addtile'); b.type = 'button';
+    var ic = el('span', 'addicon'); ic.style.setProperty('--c', 'var(--a-baby)');
+    ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS.nanny + '</svg>';
+    b.appendChild(ic); b.appendChild(el('span', null, 'Nanny week'));
+    b.addEventListener('click', function () { closeSheet(); showNannyPage(); });
+    grid.appendChild(b);
+  };
+
   // ---------- Start ----------
   function renderAll() {
     renderHeader();

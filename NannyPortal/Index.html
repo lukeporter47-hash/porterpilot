@@ -103,6 +103,14 @@
   }
   .toast.show { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .tickbtn { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 2px solid var(--muted); background: none; display: grid; place-items: center; padding: 0; }
+  .tickbtn svg { width: 18px; height: 18px; stroke: var(--accent-ink); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .done .tickbtn { background: var(--accent); border-color: var(--accent); }
+  .done .tickbtn svg { opacity: 1; }
+  .done .title { color: var(--muted); }
+  .jobnote { display: grid; gap: 8px; margin-top: 10px; }
+  .jobnote input { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 12px; font: inherit; font-size: 16px; }
+  .slothead { color: var(--muted); font-size: 14px; font-weight: 600; margin: 6px 2px 0; }
 </style>
 </head>
 <body>
@@ -111,7 +119,12 @@
       <p class="wordmark">Porter<span>Pilot</span></p>
     </div>
     <h1>Nanny log</h1>
-    <p class="sub">Log an entry below, and check instructions underneath.</p>
+    <p class="sub">Tick off today's jobs, log an entry, and check instructions underneath.</p>
+
+    <section>
+      <h2 class="sechead">Today's jobs</h2>
+      <ul class="rows" id="jobs-list"></ul>
+    </section>
 
     <section>
       <p class="sechead">Log a feed</p>
@@ -429,6 +442,70 @@
         })
         .addNannyPortalEntry(type, note);
     });
+
+    // ---------- Today's jobs ----------
+    var TICK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+    var openJob = null;
+    function jobRow(kind, j) {
+      var li = el('li'), row = el('div', 'row' + (j.done ? ' done' : ''));
+      var box = el('div', 'main');
+      var tick = el('button', 'tickbtn'); tick.innerHTML = TICK;
+      tick.setAttribute('aria-label', (j.done ? 'Done: ' : 'Mark done: ') + j.task);
+      box.appendChild(el('div', 'title', j.task));
+      var sub = j.done ? 'Done' + (j.note ? ': ' + j.note : '') : (kind === 'play' ? 'Play activity' + (j.area ? ', ' + j.area : '') : j.type);
+      box.appendChild(el('div', 'sub', sub));
+      if (!j.done && openJob === j.id) {
+        var nb = el('div', 'jobnote');
+        var chips = el('div', 'chips');
+        var inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 300; inp.placeholder = 'Anything to add? (optional)';
+        (kind === 'play' ? ['Loved it', 'Liked it', 'Not interested', 'Got bored quickly'] : ['All done', 'Half done', 'Ran out of supplies', 'Needs attention']).forEach(function (w) {
+          var c = el('button', 'chip', w); c.addEventListener('click', function () { inp.value = w; }); chips.appendChild(c);
+        });
+        var save = el('button', 'savebtn', 'Mark as done');
+        save.addEventListener('click', function () {
+          save.disabled = true; save.textContent = 'Saving\u2026';
+          google.script.run
+            .withSuccessHandler(function () { openJob = null; toast(j.task + ': done'); loadJobs(); })
+            .withFailureHandler(function (err) { save.disabled = false; save.textContent = 'Mark as done'; toast(err && err.message ? err.message : 'Could not save. Try again.'); })
+            .completeNannyPortalJob(kind, j.id, inp.value);
+        });
+        nb.appendChild(chips); nb.appendChild(inp); nb.appendChild(save); box.appendChild(nb);
+      }
+      if (!j.done) tick.addEventListener('click', function () { openJob = openJob === j.id ? null : j.id; renderJobs(lastJobs); });
+      else tick.disabled = true;
+      row.style.alignItems = 'flex-start';
+      row.appendChild(tick); row.appendChild(box); li.appendChild(row); return li;
+    }
+    var lastJobs = null;
+    function renderJobs(d) {
+      lastJobs = d;
+      var list = document.getElementById('jobs-list'); list.innerHTML = '';
+      if (!d.jobs.length && !d.play.length) { list.appendChild(el('li', 'empty', 'Nothing planned for today.')); return; }
+      ['Morning', 'Afternoon'].forEach(function (slot) {
+        var js = d.jobs.filter(function (j) { return j.slot === slot; });
+        if (!js.length) return;
+        list.appendChild(el('li', 'slothead', slot));
+        js.forEach(function (j) { list.appendChild(jobRow('job', j)); });
+      });
+      if (d.play.length) {
+        list.appendChild(el('li', 'slothead', 'Play activities'));
+        d.play.forEach(function (j) { list.appendChild(jobRow('play', j)); });
+      }
+    }
+    function loadJobs() {
+      var list = document.getElementById('jobs-list');
+      if (!lastJobs) { list.innerHTML = ''; list.appendChild(el('li', 'empty', 'Loading\u2026')); }
+      google.script.run
+        .withSuccessHandler(renderJobs)
+        .withFailureHandler(function () {
+          list.innerHTML = '';
+          var li = el('li', 'empty', 'Could not load today\u2019s jobs. ');
+          var rb = el('button', 'retry', 'Try again'); rb.addEventListener('click', loadJobs);
+          li.appendChild(rb); list.appendChild(li);
+        })
+        .getNannyPortalJobs();
+    }
+    loadJobs();
     load();
   </script>
 </body>

@@ -228,3 +228,52 @@ function addNannyPortalSleep(quality, minutes, note) {
     return true;
   });
 }
+
+// ---------- Today's jobs (from the main app's Nanny > Week planner and Baby > Play tab) ----------
+// Reads the NannyWeek and PlayLog tabs the main app writes, and lets her tick
+// a job or activity as done (with an optional note). She can't add, change or
+// delete jobs here; you plan them from the main app.
+function portalToday_() { return Utilities.formatDate(new Date(), ss_().getSpreadsheetTimeZone(), 'yyyy-MM-dd'); }
+function portalDay_(v) { return v instanceof Date ? Utilities.formatDate(v, ss_().getSpreadsheetTimeZone(), 'yyyy-MM-dd') : ''; }
+
+function getNannyPortalJobs() {
+  const today = portalToday_(), out = { jobs: [], play: [] };
+  const wk = ss_().getSheetByName('NannyWeek');
+  if (wk && wk.getLastRow() >= 2) {
+    wk.getRange(2, 1, wk.getLastRow() - 1, 9).getValues().forEach(v => {
+      if (!v[0] || portalDay_(v[1]) !== today) return;
+      out.jobs.push({ id: String(v[0]), slot: String(v[2] || 'Morning'), task: String(v[3] || ''), type: String(v[4] || 'Chore'),
+        done: String(v[5]) === 'Done', note: String(v[8] || '') });
+    });
+    out.jobs.sort((a, b) => (a.slot === b.slot ? 0 : a.slot === 'Morning' ? -1 : 1));
+  }
+  const pl = ss_().getSheetByName('PlayLog');
+  if (pl && pl.getLastRow() >= 2) {
+    pl.getRange(2, 1, pl.getLastRow() - 1, 9).getValues().forEach(v => {
+      if (!v[0] || portalDay_(v[1]) !== today) return;
+      out.play.push({ id: String(v[0]), task: String(v[3] || ''), area: String(v[4] || ''), done: String(v[5]) === 'Done', note: String(v[8] || '') });
+    });
+  }
+  return out;
+}
+
+function portalRowById_(sh, id) {
+  const n = sh.getLastRow();
+  if (n >= 2) {
+    const ids = sh.getRange(2, 1, n - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
+  }
+  throw new Error('That job has changed. Please refresh.');
+}
+
+// kind is 'job' (NannyWeek) or 'play' (PlayLog). Both tabs keep Status, DoneBy, DoneAt, Note in columns F to I.
+function completeNannyPortalJob(kind, id, note) {
+  const sh = ss_().getSheetByName(kind === 'play' ? 'PlayLog' : 'NannyWeek');
+  if (!sh) throw new Error('Please refresh.');
+  return withLock_(() => {
+    const at = portalRowById_(sh, id);
+    if (portalDay_(sh.getRange(at, 2).getValue()) !== portalToday_()) throw new Error('You can only tick off today’s jobs.');
+    sh.getRange(at, 6, 1, 4).setValues([['Done', 'Nanny', new Date(), String(note || '').trim().slice(0, 300)]]);
+    return true;
+  });
+}
