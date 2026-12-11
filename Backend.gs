@@ -7,7 +7,7 @@
 // standalone static file at its own URL) so setFaviconUrl() below has a
 // stable, public HTTPS address to point to. This is also what shows up as
 // the icon when someone adds the app to their phone's home screen.
-var APP_ICON_URL = 'https://raw.githubusercontent.com/lukeporter47-hash/home-pilot/main/assets/icon-192.png';
+var APP_ICON_URL = 'https://raw.githubusercontent.com/lukeporter47-hash/porterpilot/main/assets/icon-192.png';
 
 function doGet(e) {
   // Multi-household router: no household yet (or an invite link) -> the
