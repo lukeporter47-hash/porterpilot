@@ -192,6 +192,13 @@
   .item .qty.low { color: var(--warn); font-weight: 600; }
   .item .act { font-weight: 600; color: var(--accent); }
   .item[disabled] { opacity: .6; cursor: default; }
+  .sp-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
+  .sp-bar .sp-note { flex: 1; min-width: 140px; color: var(--muted); font-size: 13px; }
+  .sp-row { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px 10px; }
+  .sp-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 6px 10px; font-size: 13px; color: inherit; text-decoration: none; line-height: 1.3; }
+  .sp-chip b { color: var(--accent); }
+  .sp-chip s { color: var(--muted); }
+  .sp-chip small { display: block; color: var(--muted); font-size: 12px; }
 
 
   /* Stock page */
@@ -1212,12 +1219,14 @@
       $('sheet-title').textContent = 'Shopping list';
       $('sheet-sub').textContent = 'Anything you have used since the stock take is added here automatically.';
       if (!low.length) { body.appendChild(el('div', 'empty', 'Nothing to buy. Everything is at its standard.')); return; }
+      buildSpecialsBar(body, 'home', low.map(function (i) { return i.item; }));
       low.forEach(function (i) {
         var b = el('button', 'item'); b.appendChild(el('span', 'nm', i.item));
         b.appendChild(el('span', 'qty', 'Buy ' + buyAmount(i) + ' ' + i.unit + (i.std > 0 ? ' (' + i.qty + ' of ' + i.std + ' left)' : '')));
         b.appendChild(el('span', 'act', 'Bought'));
         b.addEventListener('click', function () { boughtItem = i; openSheet('bought-form'); });
         body.appendChild(b);
+        appendSpecialsFor(body, 'home', i.item);
       });
     } else if (mode === 'bought-form') {
       buildBoughtForm(body);
@@ -3972,6 +3981,7 @@
     $('sheet-title').textContent = 'Bar shopping list';
     $('sheet-sub').textContent = 'Anything below its standard is added here automatically.';
     if (!low.length) { body.appendChild(el('div', 'empty', 'Nothing to buy for the bar right now.')); return; }
+    buildSpecialsBar(body, 'bar', low.map(function (i) { return i.item; }));
     low.forEach(function (i) {
       var b = el('button', 'item'); b.appendChild(el('span', 'nm', i.item));
       var target = isBarLiquid(i.category) ? (i.bottleMl || i.std) : i.std;
@@ -3979,7 +3989,60 @@
       b.appendChild(el('span', 'act', 'Bought'));
       b.addEventListener('click', function () { boughtBarItem = i; openSheet('bar-bought-form'); });
       body.appendChild(b);
+      appendSpecialsFor(body, 'bar', i.item);
     });
+  }
+
+  // ---------- Specials: current deals for the shopping list items (AI search, saved in the Specials tab) ----------
+  var SPECIALS = { home: null, bar: null }, specialsBusy = false;
+  function loadSpecials(list) {
+    google.script.run
+      .withSuccessHandler(function (d) { SPECIALS[list] = d; if (mode === 'shop' || mode === 'bar-shop') renderSheet(); })
+      .withFailureHandler(function () { /* the list still works without specials */ })
+      .getSpecials(list);
+  }
+  function specialsAgo(iso) {
+    var t = Date.parse(iso); if (isNaN(t)) return '';
+    var h = Math.floor((Date.now() - t) / 3600000);
+    return h < 1 ? 'just now' : h < 24 ? h + ' h ago' : Math.floor(h / 24) + ' d ago';
+  }
+  function buildSpecialsBar(body, list, names) {
+    if (SPECIALS[list] === null) loadSpecials(list);
+    var d = SPECIALS[list];
+    var bar = el('div', 'sp-bar');
+    var note = el('span', 'sp-note', specialsBusy ? 'Searching the shops. This can take a minute…'
+      : d && d.latest ? 'Specials checked ' + specialsAgo(d.latest) + '. Always check the price in store.' : 'Search the shops for specials on these items.');
+    var btn = el('button', 'pbtn strong', d && d.latest ? 'Search again' : 'Find specials');
+    btn.disabled = specialsBusy;
+    btn.addEventListener('click', function () {
+      specialsBusy = true; renderSheet();
+      google.script.run
+        .withSuccessHandler(function (r) {
+          specialsBusy = false; SPECIALS[list] = r;
+          toast(r.partial ? 'Some items could not be searched. ' + r.partial : r.items.length ? plural(r.items.length, 'special', 'specials') + ' found' : 'No specials found right now');
+          if (mode === 'shop' || mode === 'bar-shop') renderSheet();
+        })
+        .withFailureHandler(function (err) { specialsBusy = false; errToast(err); if (mode === 'shop' || mode === 'bar-shop') renderSheet(); })
+        .findSpecials(names, list, !!(d && d.latest));
+    });
+    bar.appendChild(note); bar.appendChild(btn); body.appendChild(bar);
+  }
+  function appendSpecialsFor(body, list, name) {
+    var d = SPECIALS[list]; if (!d) return;
+    var mine = d.items.filter(function (s) { return s.item.toLowerCase() === name.toLowerCase(); });
+    if (!mine.length) return;
+    var row = el('div', 'sp-row');
+    mine.forEach(function (s) {
+      var chip = el(s.link ? 'a' : 'div', 'sp-chip');
+      if (s.link) { chip.href = s.link; chip.target = '_blank'; chip.rel = 'noopener'; }
+      var top = el('span'); top.appendChild(el('b', null, s.price)); top.appendChild(document.createTextNode(' at ' + s.shop));
+      if (s.was) { top.appendChild(document.createTextNode(' ')); top.appendChild(el('s', null, s.was)); }
+      chip.appendChild(top);
+      var sub = [s.product, s.until ? 'until ' + s.until : ''].filter(Boolean).join(' · ');
+      if (sub) chip.appendChild(el('small', null, sub));
+      row.appendChild(chip);
+    });
+    body.appendChild(row);
   }
   var BAR_MONEY_GUESS = { Spirits: 'Fun', Wine: 'Fun', Beer: 'Fun', Mixers: 'Groceries', Snacks: 'Fun', Other: 'Other' };
   function buildBarBoughtForm(body) {
